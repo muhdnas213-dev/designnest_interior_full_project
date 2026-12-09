@@ -1,0 +1,95 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}Materials & Tile Catalogue | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <span class="badge badge-terracotta mb-1">Material Library</span>
+            <h2 class="fw-bold mb-1">Curated Tiles, Finishes &amp; Lighting</h2>
+            <p class="text-muted small mb-0">Compare benchmark pricing, specialist studio rates, and dimensions for your rooms.</p>
+        </div>
+        {% if user.is_authenticated %}
+            <a href="{% url 'import_materials_excel' %}" class="btn btn-outline-terracotta btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Import via Excel
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Category Filters -->
+    <div class="dn-card p-3 p-md-4 mb-4">
+        <form method="GET" action="{% url 'tile_gallery' %}" class="row g-2 g-md-3 align-items-center mb-3" data-no-loading="true">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            <div class="col-12 col-sm-8 col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control border-start-0" placeholder="Search tiles, marble, teak panels, brands, or product codes...">
+                </div>
+            </div>
+            <div class="col-12 col-sm-4 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-terracotta w-100">Search</button>
+                {% if search_query or selected_category %}
+                    <a href="{% url 'tile_gallery' %}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'tile_gallery' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}"
+               class="btn btn-sm {% if not selected_category %}btn-terracotta{% else %}btn-outline-secondary{% endif %}">
+                All Categories
+            </a>
+            {% for cat_key, cat_label in categories %}
+                <a href="{% url 'tile_gallery' %}?category={{ cat_key }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+                   class="btn btn-sm {% if selected_category == cat_key %}btn-terracotta{% else %}btn-outline-secondary{% endif %}">
+                    {{ cat_label }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Materials Grid -->
+    <div class="row g-3 g-md-4">
+        {% for material in materials %}
+            <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                <div class="dn-card h-100 d-flex flex-column overflow-hidden">
+                    <div class="material-img-wrapper">
+                        {% if material.image %}
+                            <img src="{{ material.image.url }}" alt="{{ material.name }}">
+                        {% else %}
+                            <i class="bi bi-grid-3x3 text-muted" style="font-size: 2.4rem;"></i>
+                        {% endif %}
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                            <span class="badge badge-terracotta">{{ material.get_category_display }}</span>
+                            <span class="fw-bold small" style="color: var(--dn-terracotta);">₹{{ material.unit_price|floatformat:0 }}/{{ material.unit }}</span>
+                        </div>
+                        <h6 class="fw-bold mb-1">{{ material.name }}</h6>
+                        <p class="small text-muted mb-2 flex-grow-1">
+                            {{ material.brand|default:"DesignNest Curated" }}
+                            {% if material.dimensions %} • {{ material.dimensions }}{% endif %}
+                        </p>
+                        <a href="{% url 'tile_detail' material.id %}" class="btn btn-sm btn-outline-terracotta w-100 mt-auto">
+                            View Suppliers &amp; Add to Room
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="dn-card p-5 text-center">
+                    <i class="bi bi-search text-muted" style="font-size: 2.5rem;"></i>
+                    <h5 class="fw-bold mt-3 mb-1">No Matching Materials Found</h5>
+                    <p class="small text-muted mb-3">Try clearing your filters or searching with a broader keyword.</p>
+                    <a href="{% url 'tile_gallery' %}" class="btn btn-terracotta btn-sm">Show All Materials</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

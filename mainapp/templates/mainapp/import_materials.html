@@ -1,0 +1,125 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}Import Materials via Excel | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <span class="badge badge-terracotta mb-1">Catalogue Bulk Loader</span>
+            <h2 class="fw-bold mb-0">Import Materials &amp; Suppliers (.xlsx)</h2>
+        </div>
+        <div class="d-flex flex-wrap gap-2 dn-mobile-stack">
+            <a href="{% url 'download_materials_excel_template' %}" class="btn btn-outline-terracotta btn-sm" data-no-loading="true">
+                <i class="bi bi-download me-1"></i> Download Excel Template
+            </a>
+            <a href="{% url 'tile_gallery' %}" class="btn btn-charcoal btn-sm">
+                <i class="bi bi-grid-3x3-gap me-1"></i> View Catalogue
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 g-md-4 mb-4">
+        <div class="col-6 col-md-4">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <span class="text-muted small">Active Materials</span>
+                <h3 class="fw-bold mb-0 mt-1">{{ total_materials|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <span class="text-muted small">Missing Product Images</span>
+                <h3 class="fw-bold mb-0 mt-1 text-warning">{{ missing_images|default:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <span class="text-muted small">Supported Format</span>
+                <h5 class="fw-bold mb-0 mt-1">.xlsx + Optional Images .zip</h5>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-7">
+            <div class="dn-card p-3 p-sm-4 p-md-5">
+                <h4 class="fw-bold mb-3">Upload Workbook</h4>
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.excel_file.id_for_label }}" class="form-label small fw-bold">{{ form.excel_file.label }} *</label>
+                        {{ form.excel_file }}
+                        {% if form.excel_file.errors %}
+                            <div class="text-danger small mt-1">{{ form.excel_file.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label for="{{ form.images_zip.id_for_label }}" class="form-label small fw-bold">{{ form.images_zip.label }}</label>
+                        {{ form.images_zip }}
+                        <small class="text-muted d-block mt-1">Match filenames referenced inside your Excel sheet's image column.</small>
+                        {% if form.images_zip.errors %}
+                            <div class="text-danger small mt-1">{{ form.images_zip.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-terracotta w-100 py-2" data-loading-text="Importing materials...">
+                        <i class="bi bi-cloud-upload me-2"></i> Upload &amp; Process Workbook
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            {% if summary %}
+                <div class="dn-card p-3 p-md-4">
+                    <h5 class="fw-bold mb-3">Last Import Summary</h5>
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-6">
+                            <div class="p-2 rounded" style="background: var(--dn-ivory);">
+                                <h4 class="fw-bold mb-0">{{ summary.created }}</h4>
+                                <small class="text-muted">Created</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded" style="background: var(--dn-ivory);">
+                                <h4 class="fw-bold mb-0">{{ summary.updated }}</h4>
+                                <small class="text-muted">Updated</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded" style="background: var(--dn-ivory);">
+                                <h4 class="fw-bold mb-0">{{ summary.images_attached }}</h4>
+                                <small class="text-muted">Images Attached</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded" style="background: var(--dn-ivory);">
+                                <h4 class="fw-bold mb-0">{{ summary.offers_saved }}</h4>
+                                <small class="text-muted">Offers Saved</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% if summary.errors %}
+                        <div class="small text-danger">
+                            <strong>Row Notes:</strong>
+                            <ul class="ps-3 mb-0 mt-1">
+                                {% for err in summary.errors %}
+                                    <li>{{ err }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="dn-card p-3 p-md-4">
+                    <h5 class="fw-bold mb-2">Quick Instructions</h5>
+                    <ol class="small text-muted ps-3 mb-0">
+                        <li class="mb-2">Download the pre-formatted Excel template using the button above.</li>
+                        <li class="mb-2">Fill in material names, valid category keys, unit pricing, and optional supplier offers.</li>
+                        <li>Upload the `.xlsx` file (and optional `.zip` of product swatches) to update the live catalogue.</li>
+                    </ol>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}{{ project.name }} - Project Chat &amp; Revisions | DesignNest{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dn-chat-bubble {
+        max-width: 85%;
+    }
+    .dn-chat-bubble--self {
+        background-color: var(--dn-terracotta-light);
+        border: 1px solid #e4c6b7;
+    }
+    .dn-chat-bubble--other {
+        background-color: #ffffff;
+        border: 1px solid var(--dn-border);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item">
+                    {% if is_designer %}
+                        <a href="{% url 'designer_dashboard' %}" class="text-decoration-none text-muted">Designer Studio</a>
+                    {% else %}
+                        <a href="{% url 'client_dashboard' %}" class="text-decoration-none text-muted">Projects</a>
+                    {% endif %}
+                </li>
+                <li class="breadcrumb-item"><a href="{% url 'room_details' project.id %}" class="text-decoration-none text-muted">{{ project.name }}</a></li>
+                <li class="breadcrumb-item active fw-bold" aria-current="page">Project Chat</li>
+            </ol>
+        </nav>
+        <a href="{% url 'room_details' project.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Rooms
+        </a>
+    </div>
+
+    <!-- Approved Project Banner -->
+    <div class="dn-card p-3 p-md-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-12 col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge badge-specialist"><i class="bi bi-unlock me-1"></i> Chat &amp; Contact Unlocked</span>
+                    <span class="badge badge-terracotta">{{ project.style }}</span>
+                    <span class="badge bg-secondary">{{ project.get_status_display }}</span>
+                </div>
+                <h2 class="fw-bold mb-1">{{ project.name }}</h2>
+                <p class="text-muted small mb-0">
+                    Approved Quotation: <strong>{{ approved_quotation.title }}</strong> (₹{{ approved_quotation.total_amount|floatformat:0 }})
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <a href="{% url 'room_details' project.id %}" class="btn btn-outline-terracotta btn-sm w-100 w-lg-auto">
+                    <i class="bi bi-door-open me-1"></i> View Project Rooms ({{ project.rooms.count }})
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column: Direct Contact Details & Revisions -->
+        <div class="col-12 col-lg-4">
+            <!-- Direct Partner Contact Card -->
+            <div class="dn-card p-3 p-md-4 mb-4">
+                <span class="badge badge-terracotta mb-2">Unlocked Contact Card</span>
+                {% if is_client or is_admin %}
+                    <h5 class="fw-bold mb-1">Approved Designer</h5>
+                    <p class="small text-muted mb-3">
+                        {{ designer_profile.user.get_full_name|default:designer_profile.user.username }}
+                        {% if designer_profile.is_verified %}
+                            <span class="badge badge-specialist ms-1">Verified</span>
+                        {% endif %}
+                    </p>
+                    <div class="p-3 rounded mb-2 small" style="background-color: var(--dn-ivory);">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <span class="text-muted d-block">Phone</span>
+                                <strong>{{ designer_profile.phone|default:"Not provided" }}</strong>
+                            </div>
+                            {% if designer_profile.phone %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="dnCopyText('{{ designer_profile.phone|escapejs }}', this, this, 'Copy')">Copy</button>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div class="text-truncate">
+                                <span class="text-muted d-block">Email</span>
+                                <strong>{{ designer_profile.user.email|default:"Not provided" }}</strong>
+                            </div>
+                            {% if designer_profile.user.email %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="dnCopyText('{{ designer_profile.user.email|escapejs }}', this, this, 'Copy')">Copy</button>
+                            {% endif %}
+                        </div>
+                        {% if designer_profile.portfolio_url %}
+                            <div class="mt-2 pt-2 border-top">
+                                <a href="{{ designer_profile.portfolio_url }}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold" style="color: var(--dn-terracotta);">
+                                    <i class="bi bi-box-arrow-up-right me-1"></i> View Designer Portfolio
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if is_designer or is_admin %}
+                    <h5 class="fw-bold mb-1 {% if is_admin %}mt-3{% endif %}">Client Contact</h5>
+                    <p class="small text-muted mb-3">
+                        {{ client_profile.user.get_full_name|default:client_profile.user.username }}
+                    </p>
+                    <div class="p-3 rounded small" style="background-color: var(--dn-ivory);">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <span class="text-muted d-block">Phone</span>
+                                <strong>{{ client_profile.phone|default:"Not provided" }}</strong>
+                            </div>
+                            {% if client_profile.phone %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="dnCopyText('{{ client_profile.phone|escapejs }}', this, this, 'Copy')">Copy</button>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <div class="text-truncate">
+                                <span class="text-muted d-block">Email</span>
+                                <strong>{{ client_profile.user.email|default:"Not provided" }}</strong>
+                            </div>
+                            {% if client_profile.user.email %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="dnCopyText('{{ client_profile.user.email|escapejs }}', this, this, 'Copy')">Copy</button>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <span class="text-muted d-block">Location / Pincode</span>
+                            <strong>{{ client_profile.city|default:"-" }}{% if project.delivery_pincode %} ({{ project.delivery_pincode }}){% endif %}</strong>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if approved_quotation.notes %}
+                    <div class="mt-3 pt-3 border-top small text-muted">
+                        <strong class="text-dark d-block mb-1">Approved Scope Notes:</strong>
+                        {{ approved_quotation.notes }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Revision Requests Tracker -->
+            <div class="dn-card p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-arrow-repeat me-1 text-muted"></i> Revisions</h5>
+                    <span class="badge bg-dark">{{ revisions.count }}</span>
+                </div>
+
+                <form method="POST" action="{% url 'add_project_revision' project.id %}" class="mb-4">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label for="{{ revision_form.title.id_for_label }}" class="form-label small fw-bold mb-1">Change Request Title *</label>
+                        {{ revision_form.title }}
+                    </div>
+                    <div class="mb-2">
+                        <label for="{{ revision_form.details.id_for_label }}" class="form-label small fw-bold mb-1">Details *</label>
+                        {{ revision_form.details }}
+                    </div>
+                    <button type="submit" class="btn btn-outline-terracotta btn-sm w-100" data-loading-text="Saving revision...">
+                        <i class="bi bi-plus-circle me-1"></i> Log Revision Request
+                    </button>
+                </form>
+
+                {% if revisions %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for rev in revisions %}
+                            <div class="p-3 rounded border" style="background-color: #fff;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                                    <strong class="small">{{ rev.title }}</strong>
+                                    <span class="badge {% if rev.status == 'resolved' %}badge-specialist{% else %}badge-terracotta{% endif %}">
+                                        {{ rev.get_status_display }}
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-2">{{ rev.details }}</p>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+                                    <span>By {{ rev.requested_by.first_name|default:rev.requested_by.username }} • {{ rev.created_at|date:"d M" }}</span>
+                                    {% if is_designer or is_admin %}
+                                        <form method="POST" action="{% url 'update_revision_status' rev.id %}" class="d-flex gap-1 align-items-center" data-no-loading="true">
+                                            {% csrf_token %}
+                                            <select name="status" class="form-select form-select-sm py-0" style="font-size: 0.78rem;">
+                                                <option value="pending" {% if rev.status == 'pending' %}selected{% endif %}>Pending</option>
+                                                <option value="in_review" {% if rev.status == 'in_review' %}selected{% endif %}>In Review</option>
+                                                <option value="resolved" {% if rev.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-charcoal py-0 px-2" style="font-size: 0.78rem;">Save</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">No revision requests logged yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column: Client <-> Designer Chatbox -->
+        <div class="col-12 col-lg-8">
+            <div class="dn-card p-3 p-md-4 d-flex flex-column" style="background: #ffffff; border-left: 4px solid var(--dn-terracotta);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                    <div>
+                        <span class="badge badge-terracotta mb-1">Direct Project Thread</span>
+                        <h4 class="fw-bold mb-0">Client &amp; Designer Chatbox</h4>
+                    </div>
+                    <span class="small text-muted">{{ chat_messages.count }} message(s)</span>
+                </div>
+
+                <!-- Messages Feed -->
+                <div id="chatMessagesFeed" class="p-3 mb-3 rounded border" style="background-color: var(--dn-ivory); max-height: 460px; min-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                    {% if chat_messages %}
+                        <div class="d-flex flex-column gap-3">
+                            {% for msg in chat_messages %}
+                                <div class="d-flex flex-column {% if msg.sender_id == user.id %}align-items-end{% else %}align-items-start{% endif %}">
+                                    <div class="p-3 rounded shadow-sm dn-chat-bubble {% if msg.sender_id == user.id %}dn-chat-bubble--self{% else %}dn-chat-bubble--other{% endif %}">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                            <strong class="small" style="color: var(--dn-charcoal);">
+                                                {{ msg.sender.get_full_name|default:msg.sender.username }}
+                                                {% if msg.sender_id == user.id %}<span class="text-muted fw-normal">(You)</span>{% endif %}
+                                            </strong>
+                                            <small class="text-muted" style="font-size: 0.75rem;">{{ msg.created_at|date:"d M Y, H:i" }}</small>
+                                        </div>
+                                        <div class="small text-dark" style="white-space: pre-line; overflow-wrap: anywhere;">{{ msg.body }}</div>
+                                        {% if msg.attachment %}
+                                            <div class="mt-2 pt-2 border-top">
+                                                <a href="{{ msg.attachment.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-terracotta py-1 px-2" style="font-size: 0.78rem;">
+                                                    <i class="bi bi-paperclip me-1"></i> {{ msg.attachment_filename|default:"View Attachment" }}
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-chat-dots" style="font-size: 2.5rem; color: #d0c5b7;"></i>
+                            <h6 class="fw-bold mt-2 mb-1">No Messages Yet</h6>
+                            <p class="small mb-0">Start the conversation below to coordinate timelines, material samples, and site visits.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Send Message Form -->
+                <form method="POST" action="{% url 'project_communication' project.id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% if message_form.non_field_errors %}
+                        <div class="alert alert-danger py-2 small">{{ message_form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="{{ message_form.body.id_for_label }}" class="form-label small fw-bold">Message *</label>
+                        {{ message_form.body }}
+                        {% if message_form.body.errors %}
+                            <div class="text-danger small mt-1">{{ message_form.body.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-8">
+                            <label for="{{ message_form.attachment.id_for_label }}" class="form-label small fw-bold mb-1">
+                                Optional Attachment (JPG, PNG, WEBP, PDF up to 10 MB)
+                            </label>
+                            {{ message_form.attachment }}
+                            {% if message_form.attachment.errors %}
+                                <div class="text-danger small mt-1">{{ message_form.attachment.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button type="submit" class="btn btn-terracotta w-100 py-2 shadow-sm" data-loading-text="Sending...">
+                                <i class="bi bi-send me-1"></i> Send Message
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const feed = document.getElementById('chatMessagesFeed');
+    if (feed) {
+        feed.scrollTop = feed.scrollHeight;
+    }
+});
+</script>
+{% endblock %}

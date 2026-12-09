@@ -1,0 +1,51 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}Submit Quotation | {{ project.name }} | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-9 col-lg-7">
+            <div class="dn-card p-3 p-sm-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+                    <div>
+                        <span class="badge badge-terracotta mb-1">{{ project.name }}</span>
+                        <h3 class="fw-bold mb-0">Submit Project Quotation</h3>
+                    </div>
+                    <a href="{% url 'designer_dashboard' %}" class="btn btn-sm btn-outline-secondary">Back</a>
+                </div>
+
+                <div class="p-3 mb-4 rounded" style="background-color: var(--dn-ivory);">
+                    <div class="row g-2 small">
+                        <div class="col-sm-6">
+                            <span class="text-muted">Style:</span> <strong>{{ project.style }}</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted">Target Budget:</span> <strong>₹{{ project.budget|floatformat:0 }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Quotation Title *</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Total Amount (₹ INR) *</label>
+                        {{ form.total_amount }}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold">Scope &amp; Notes</label>
+                        {{ form.notes }}
+                    </div>
+                    <button type="submit" class="btn btn-terracotta w-100 py-2" data-loading-text="Submitting quotation...">
+                        <i class="bi bi-send-check me-1"></i> Submit Quotation to Client
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

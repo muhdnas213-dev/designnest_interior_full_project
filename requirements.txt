@@ -1,0 +1,10 @@
+# DesignNest Core Dependencies
+Django>=5.0.0,<7.0.0
+google-genai>=0.1.1
+Pillow>=10.2.0
+python-dotenv>=1.0.1
+requests>=2.31.0
+
+# Optional Database Connector for MySQL (required when using MySQL)
+# Note for Windows: Pre-compiled wheels can be installed via 'pip install mysqlclient'
+mysqlclient>=2.2.4

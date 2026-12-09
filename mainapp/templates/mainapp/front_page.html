@@ -1,0 +1,850 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DesignNest | Interior Design Planning & AI Management</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: "DM Sans", sans-serif;
+            color: #17252b;
+            background: #faf9f6;
+            line-height: 1.6;
+        }
+
+        /* =========================
+           NAVBAR
+        ========================= */
+        .navbar {
+            min-height: 72px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 8%;
+            border-bottom: 1px solid #eeeae5;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+
+        .brand-icon {
+            font-size: 28px;
+            color: #a9684d;
+        }
+
+        .brand-name {
+            font-family: "Playfair Display", serif;
+            font-size: 26px;
+            font-weight: 600;
+            color: #17252b;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-name span {
+            color: #a9684d;
+        }
+
+        .brand-subtitle {
+            font-size: 12px;
+            color: #777;
+            margin-left: 8px;
+            padding-left: 12px;
+            border-left: 1px solid #ddd6ce;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            position: relative;
+            text-decoration: none;
+            color: #444;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #a9684d;
+        }
+
+        .nav-links a.active::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #a9684d;
+            border-radius: 2px;
+        }
+
+        .btn-get-started,
+        .btn-explore {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 24px;
+            min-height: 46px;
+            border-radius: 30px;
+            text-decoration: none !important;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-get-started {
+            background: #a9684d;
+            color: #ffffff !important;
+            border: 1px solid #a9684d;
+        }
+
+        .btn-get-started:hover {
+            background: #8f543d;
+            border-color: #8f543d;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(169, 104, 77, 0.25);
+        }
+
+        .btn-explore {
+            background: transparent;
+            color: #302d29 !important;
+            border: 1px solid #9c958d;
+        }
+
+        .btn-explore:hover {
+            background: #302d29;
+            color: #ffffff !important;
+            border-color: #302d29;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #293238;
+            border: 1px solid #7b8080;
+            padding: 11px 25px;
+            min-height: 46px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .btn-secondary:hover {
+            background: #eeeae5;
+            transform: translateY(-2px);
+        }
+
+        /* Mobile Nav Toggle */
+        .nav-toggle {
+            display: none;
+            background: transparent;
+            border: 1px solid #ddd6ce;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 22px;
+            color: #17252b;
+            cursor: pointer;
+        }
+
+        /* =========================
+           HERO
+        ========================= */
+        .hero {
+            min-height: 520px;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(250,248,244,0.98) 0%,
+                    rgba(250,248,244,0.94) 38%,
+                    rgba(250,248,244,0.65) 60%,
+                    rgba(250,248,244,0.2) 100%
+                ),
+                url("{% static 'hero.jpg.jpg' %}");
+            background-size: cover;
+            background-position: center right;
+            display: flex;
+            align-items: center;
+            padding: 60px 0;
+            border-bottom: 1px solid #eeeae5;
+        }
+
+        .hero-content {
+            width: 1180px;
+            max-width: 88%;
+            margin: auto;
+        }
+
+        .hero-text {
+            max-width: 540px;
+        }
+
+        .small-title {
+            color: #a9684d;
+            font-size: 13px;
+            letter-spacing: 3px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            font-family: "Playfair Display", serif;
+            font-weight: 600;
+            font-size: clamp(34px, 4.6vw, 54px);
+            line-height: 1.08;
+            margin-bottom: 18px;
+            color: #18282e;
+            letter-spacing: -0.02em;
+        }
+
+        .hero p {
+            font-size: 16px;
+            line-height: 1.65;
+            color: #4a453f;
+            margin-bottom: 26px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* =========================
+           SERVICES / JOURNEY
+        ========================= */
+        .services {
+            padding: 65px 8% 50px;
+            text-align: center;
+            background: #faf9f6;
+        }
+
+        .section-label {
+            color: #a9684d;
+            letter-spacing: 2.5px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .services h2 {
+            font-family: "Playfair Display", serif;
+            font-size: clamp(26px, 3vw, 34px);
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #18282e;
+        }
+
+        .section-description {
+            color: #666;
+            font-size: 15px;
+            max-width: 600px;
+            margin: 0 auto 38px;
+        }
+
+        .service-grid {
+            max-width: 1180px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .service-card {
+            min-height: 220px;
+            border: 1px solid #ddd9d2;
+            border-radius: 12px;
+            padding: 24px 20px;
+            background: #ffffff;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(48, 45, 41, 0.08);
+            border-color: #cbbeaf;
+        }
+
+        .service-icon {
+            width: 58px;
+            height: 58px;
+            margin-bottom: 14px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .icon-home { background: #e1e7e2; color: #2e5936; }
+        .icon-design { background: #eadbd3; color: #8c4e38; }
+        .icon-quote { background: #dce5eb; color: #275270; }
+        .icon-project { background: #e5dce5; color: #5a345a; }
+
+        .service-card h3 {
+            font-family: "Playfair Display", serif;
+            font-size: 19px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #18282e;
+        }
+
+        .service-card p {
+            color: #555;
+            font-size: 13.5px;
+            line-height: 1.55;
+        }
+
+        /* =========================
+           AI GEMINI SPOTLIGHT
+        ========================= */
+        .ai-spotlight {
+            padding: 55px 8%;
+            background: #ffffff;
+            border-top: 1px solid #eeeae5;
+            border-bottom: 1px solid #eeeae5;
+        }
+
+        .ai-spotlight-container {
+            max-width: 1180px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 45px;
+            align-items: center;
+        }
+
+        .ai-spotlight-text h2 {
+            font-family: "Playfair Display", serif;
+            font-size: clamp(25px, 2.8vw, 32px);
+            font-weight: 600;
+            margin-bottom: 14px;
+            line-height: 1.2;
+        }
+
+        .ai-spotlight-text p {
+            color: #555;
+            font-size: 15px;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        .ai-card-mockup {
+            background: #242220;
+            color: #f5f1eb;
+            border-radius: 14px;
+            padding: 26px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.12);
+            font-family: monospace;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .ai-card-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+
+        /* =========================
+           STATS SECTION
+        ========================= */
+        .stats {
+            min-height: 160px;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(50,61,47,0.88),
+                    rgba(75,83,65,0.9)
+                ),
+                url("{% static 'images/hero.jpg' %}");
+            background-size: cover;
+            background-position: center;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 40px 0;
+        }
+
+        .stats-container {
+            width: 1180px;
+            max-width: 88%;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .stats-text h2 {
+            font-family: "Playfair Display", serif;
+            font-size: clamp(23px, 2.4vw, 28px);
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .stats-text p {
+            max-width: 440px;
+            font-size: 14px;
+            line-height: 1.55;
+            color: #f0f0ec;
+        }
+
+        .stats-numbers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .stat {
+            text-align: center;
+            border-left: 1px solid rgba(255,255,255,0.25);
+            padding: 0 12px;
+        }
+
+        .stat:first-child {
+            border-left: none;
+        }
+
+        .stat i {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 6px;
+            color: #e4be88;
+        }
+
+        .stat-number {
+            font-family: "Playfair Display", serif;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+
+        /* Footer */
+        .footer {
+            background: #ffffff;
+            border-top: 1px solid #eeeae5;
+            padding: 28px 8%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #777;
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+        @media (max-width: 1024px) {
+            .navbar { padding: 12px 5%; }
+            .brand-subtitle { display: none; }
+            .nav-right { gap: 18px; }
+            .nav-links { gap: 16px; }
+            .service-grid { grid-template-columns: repeat(2, 1fr); }
+            .ai-spotlight-container { grid-template-columns: 1fr; gap: 28px; }
+            .stats-container { grid-template-columns: 1fr; gap: 28px; }
+            .footer { flex-direction: column; text-align: center; }
+        }
+
+        @media (max-width: 767px) {
+            .navbar {
+                padding: 14px 5%;
+                flex-wrap: wrap;
+            }
+            .nav-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .nav-right {
+                display: none;
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+                padding-top: 12px;
+                border-top: 1px solid #eeeae5;
+            }
+            .nav-right.is-open {
+                display: flex;
+            }
+            .nav-links {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .nav-links a {
+                width: 100%;
+                padding: 6px 0;
+            }
+            .btn-get-started,
+            .btn-explore,
+            .btn-secondary {
+                width: 100%;
+            }
+            .hero {
+                min-height: 440px;
+                padding: 44px 0;
+                background-position: 62% center;
+            }
+            .services,
+            .ai-spotlight {
+                padding: 40px 5%;
+            }
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+            .ai-card-mockup {
+                padding: 18px;
+                font-size: 0.8rem;
+            }
+            .stats-numbers {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .stat {
+                border-left: none;
+                border-top: 1px solid rgba(255,255,255,0.2);
+                padding-top: 12px;
+            }
+            .stat:first-child {
+                border-top: none;
+                padding-top: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- =========================
+     NAVBAR
+========================= -->
+<header class="navbar">
+    <a href="{% url 'home' %}" class="brand">
+        <i class="bi bi-house brand-icon"></i>
+        <span class="brand-name">Design<span>Nest</span></span>
+        <span class="brand-subtitle">Interior Design Platform</span>
+    </a>
+
+    <button type="button" class="nav-toggle" id="frontNavToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <i class="bi bi-list"></i>
+    </button>
+
+    <div class="nav-right" id="frontNavMenu">
+        <nav class="nav-links">
+            <a href="{% url 'home' %}" class="active">Home</a>
+            <a href="{% url 'tile_gallery' %}">Materials &amp; Tiles</a>
+            <a href="#services">Services</a>
+            <a href="#about">About</a>
+            {% if user.is_authenticated %}
+                {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Admin</a>
+                {% elif user.designer_profile %}
+                    <a href="{% url 'designer_dashboard' %}">Studio</a>
+                {% else %}
+                    <a href="{% url 'client_dashboard' %}">Projects</a>
+                {% endif %}
+            {% endif %}
+        </nav>
+
+        {% if user.is_authenticated %}
+            {% if user.is_staff or user.is_superuser %}
+                <a href="{% url 'admin_dashboard' %}" class="btn-get-started">
+                    Admin Console <i class="bi bi-arrow-right"></i>
+                </a>
+            {% elif user.designer_profile %}
+                <a href="{% url 'designer_dashboard' %}" class="btn-get-started">
+                    Studio <i class="bi bi-arrow-right"></i>
+                </a>
+            {% else %}
+                <a href="{% url 'client_dashboard' %}" class="btn-get-started">
+                    Dashboard <i class="bi bi-arrow-right"></i>
+                </a>
+            {% endif %}
+        {% else %}
+            <a href="{% url 'login' %}" class="btn-get-started">
+                Get Started <i class="bi bi-arrow-right"></i>
+            </a>
+        {% endif %}
+    </div>
+</header>
+
+<!-- =========================
+     HERO
+========================= -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-text">
+            <div class="small-title">
+                INTERIOR DESIGN PLATFORM
+            </div>
+
+            <h1>
+                Beautiful Spaces<br>Start Here
+            </h1>
+
+            <p>
+                Connect with professional interior designers, share your room details,
+                generate AI room walkthroughs and cost breakdowns with Google Gemini,
+                and turn your space into something extraordinary.
+            </p>
+
+            <div class="hero-buttons">
+                {% if user.is_authenticated %}
+                    {% if user.designer_profile %}
+                        <a href="{% url 'designer_dashboard' %}" class="btn-get-started">
+                            Open Studio <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'client_dashboard' %}" class="btn-get-started">
+                            My Projects <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn-explore">
+                        Explore Designers <i class="bi bi-arrow-right"></i>
+                    </a>
+                {% endif %}
+                <a href="#services" class="btn-secondary">
+                    How It Works
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     SERVICES
+========================= -->
+<section class="services" id="services">
+    <div class="section-label">
+        OUR SERVICES
+    </div>
+
+    <h2>
+        Your Complete Interior Design Journey
+    </h2>
+
+    <p class="section-description">
+        From early visual inspiration to installation, we're with you every step of the way.
+    </p>
+
+    <div class="service-grid">
+        <!-- CARD 1 -->
+        <div class="service-card">
+            <div class="service-icon icon-home">
+                <i class="bi bi-house"></i>
+            </div>
+            <h3>Share Your Space</h3>
+            <p>
+                Upload room photos, record dimensions, and define your personal style and budget.
+            </p>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="service-card">
+            <div class="service-icon icon-design">
+                <i class="bi bi-magic"></i>
+            </div>
+            <h3>Gemini AI Vision</h3>
+            <p>
+                Ask Gemini how your room will look when built, with custom prompts and style detection.
+            </p>
+        </div>
+
+        <!-- CARD 3 -->
+        <div class="service-card">
+            <div class="service-icon icon-quote">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+            <h3>Material &amp; Costing</h3>
+            <p>
+                Receive an itemized Bill of Materials (BOM) with realistic rates, wastage %, and supplier offers.
+            </p>
+        </div>
+
+        <!-- CARD 4 -->
+        <div class="service-card">
+            <div class="service-icon icon-project">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <h3>Track Your Project</h3>
+            <p>
+                Collaborate with interior designers, review quotations, and see your dream home take shape.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     AI GEMINI SPOTLIGHT
+========================= -->
+<section class="ai-spotlight">
+    <div class="ai-spotlight-container">
+        <div class="ai-spotlight-text">
+            <div class="small-title">POWERED BY GOOGLE GEMINI</div>
+            <h2>See How Your Room Looks Once Built</h2>
+            <p>
+                No guesswork. Our integrated prompt generator provides the exact architectural prompt to upload with your room photo into Gemini. Receive a sensory virtual walkthrough, required material list, and 3D render prompt instantly.
+            </p>
+            <div class="hero-buttons">
+                <a href="{% url 'ai_estimator' %}" class="btn-get-started">
+                    Try Room Estimator <i class="bi bi-stars"></i>
+                </a>
+                <a href="{% url 'tile_gallery' %}" class="btn-explore">
+                    Browse Tiles &amp; Finishes
+                </a>
+            </div>
+        </div>
+
+        <div class="ai-card-mockup">
+            <div class="ai-card-header">
+                <span style="color: #e4be88;"><i class="bi bi-cpu"></i> Gemini Prompt Preview</span>
+                <span style="color: #48bb78; font-size: 0.78rem;">● Ready to Copy</span>
+            </div>
+            <p style="color: #d1cbc2; margin-bottom: 10px;">
+                "I have uploaded a photograph of my Living Room (18x14 ft, Warm Minimalist)..."
+            </p>
+            <ul style="list-style: none; padding-left: 0; color: #a39c91; font-size: 0.8rem;">
+                <li>✓ Identifies design style &amp; 5-tone color palette</li>
+                <li>✓ Writes walkthrough of the room once constructed</li>
+                <li>✓ Itemizes Bill of Materials with realistic INR costs</li>
+                <li>✓ Generates 8K photorealistic 3D render prompt</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     STATS / ABOUT
+========================= -->
+<section class="stats" id="about">
+    <div class="stats-container">
+        <div class="stats-text">
+            <h2>Better Design. A Brighter You.</h2>
+            <p>
+                We make interior design structured, transparent, and tailored to your unique lifestyle with curated materials and verified suppliers.
+            </p>
+        </div>
+
+        <div class="stats-numbers">
+            <div class="stat">
+                <i class="bi bi-people"></i>
+                <div class="stat-number">100+</div>
+                <div class="stat-label">Professional Designers</div>
+            </div>
+
+            <div class="stat">
+                <i class="bi bi-house"></i>
+                <div class="stat-number">1,000+</div>
+                <div class="stat-label">Happy Clients</div>
+            </div>
+
+            <div class="stat">
+                <i class="bi bi-star"></i>
+                <div class="stat-number">4.8/5</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================
+     FOOTER
+========================= -->
+<footer class="footer">
+    <div>
+        <strong>DesignNest</strong> — Interior Design Planning, Gemini Multimodal Vision &amp; Materials Management.
+    </div>
+    <div>
+        Django 6.1 • Google Gemini • MySQL
+    </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const toggle = document.getElementById('frontNavToggle');
+    const menu = document.getElementById('frontNavMenu');
+    if (toggle && menu) {
+        toggle.addEventListener('click', function () {
+            const open = menu.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    }
+});
+</script>
+
+</body>
+</html>

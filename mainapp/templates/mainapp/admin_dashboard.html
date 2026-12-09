@@ -1,0 +1,467 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}Admin Console | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Top Header & Quick Section Links -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
+        <div>
+            <span class="badge badge-terracotta mb-1">Admin Console</span>
+            <h2 class="fw-bold mb-1">Welcome back, {{ user.username }}</h2>
+            <p class="small text-muted mb-0">Manage DesignNest materials, upload product images, add supplier offers, projects, and users.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 dn-mobile-stack">
+            <a href="{% url 'import_materials_excel' %}" class="btn btn-outline-terracotta btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Bulk Import Excel
+            </a>
+            <a href="#add-material" class="btn btn-terracotta btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> Add New Material
+            </a>
+            <a href="/admin/" target="_blank" rel="noopener" class="btn btn-charcoal btn-sm">
+                <i class="bi bi-database me-1"></i> Django DB Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Quick Navigation Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="#overview" class="btn btn-sm btn-outline-secondary">Overview</a>
+        <a href="#add-material" class="btn btn-sm btn-outline-secondary">Add Material</a>
+        <a href="#materials" class="btn btn-sm btn-outline-secondary">Materials &amp; Images</a>
+        <a href="#suppliers" class="btn btn-sm btn-outline-secondary">Suppliers &amp; Offers</a>
+        <a href="#projects" class="btn btn-sm btn-outline-secondary">All Projects</a>
+        <a href="#users" class="btn btn-sm btn-outline-secondary">Users</a>
+    </div>
+
+    <!-- Overview Statistics -->
+    <section id="overview" class="row g-3 g-md-4 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-semibold">Total Materials</span>
+                    <i class="bi bi-grid-3x3-gap fs-5" style="color: var(--dn-terracotta);"></i>
+                </div>
+                <h3 class="fw-bold mb-1">{{ stats.total_materials }}</h3>
+                <small class="text-muted">{{ stats.missing_images }} missing image</small>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-semibold">Suppliers &amp; Offers</span>
+                    <i class="bi bi-shop fs-5" style="color: var(--dn-terracotta);"></i>
+                </div>
+                <h3 class="fw-bold mb-1">{{ stats.total_suppliers }}</h3>
+                <small class="text-muted">{{ stats.total_offers }} active offers</small>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-semibold">Client Projects</span>
+                    <i class="bi bi-folder2-open fs-5" style="color: var(--dn-terracotta);"></i>
+                </div>
+                <h3 class="fw-bold mb-1">{{ stats.total_projects }}</h3>
+                <small class="text-muted">{{ stats.total_rooms }} configured rooms</small>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="dn-card p-3 p-md-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-semibold">Platform Users</span>
+                    <i class="bi bi-people fs-5" style="color: var(--dn-terracotta);"></i>
+                </div>
+                <h3 class="fw-bold mb-1">{{ stats.total_users }}</h3>
+                <small class="text-muted">{{ clients.count }} clients • {{ designers.count }} designers</small>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Material Form -->
+    <section id="add-material" class="mb-4">
+        <div class="dn-card p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <h4 class="fw-bold mb-0">Add New Material &amp; Product Image</h4>
+                <a href="{% url 'download_materials_excel_template' %}" class="btn btn-sm btn-outline-terracotta" data-no-loading="true">
+                    <i class="bi bi-download me-1"></i> Export Current Materials (.xlsx)
+                </a>
+            </div>
+
+            <form method="POST" action="{% url 'admin_add_material' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {% if material_form.errors %}
+                    <div class="alert alert-danger small mb-3">
+                        {% for field, errors in material_form.errors.items %}
+                            <div><strong>{{ field|title }}:</strong> {{ errors.0 }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <label class="form-label small fw-bold">Material Name *</label>
+                        {{ material_form.name }}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold">Category *</label>
+                        {{ material_form.category }}
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold">Brand</label>
+                        {{ material_form.brand }}
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label small fw-bold">Product Code / SKU</label>
+                        {{ material_form.product_code }}
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label small fw-bold">Dimensions</label>
+                        {{ material_form.dimensions }}
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold">Finish</label>
+                        {{ material_form.finish }}
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold">Unit</label>
+                        {{ material_form.unit }}
+                    </div>
+                    <div class="col-12 col-md-2">
+                        <label class="form-label small fw-bold">Price (₹)</label>
+                        {{ material_form.unit_price }}
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small fw-bold">Description</label>
+                        {{ material_form.description }}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold">Product Image (.jpg, .png, .webp)</label>
+                        {{ material_form.image }}
+                    </div>
+                    <div class="col-12 col-md-2 d-flex align-items-end pb-2">
+                        <div class="form-check">
+                            {{ material_form.is_active }}
+                            <label class="form-check-label small fw-bold ms-1">Active</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2 d-flex justify-content-end">
+                    <button type="submit" class="btn btn-terracotta px-4" data-loading-text="Saving material...">
+                        <i class="bi bi-plus-circle me-1"></i> Save Material to Catalogue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Existing Materials Table -->
+    <section id="materials" class="mb-4">
+        <div class="dn-card p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <h4 class="fw-bold mb-0">Materials Catalogue &amp; Quick Image Upload</h4>
+                <a href="{% url 'tile_gallery' %}" class="btn btn-sm btn-outline-terracotta">View Public Gallery</a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-dn mb-0">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Material</th>
+                            <th>Category &amp; Brand</th>
+                            <th>Benchmark</th>
+                            <th>Status</th>
+                            <th>Upload / Replace Image</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mat in materials %}
+                            <tr>
+                                <td>
+                                    {% if mat.image %}
+                                        <img src="{{ mat.image.url }}" alt="{{ mat.name }}" class="rounded border" style="width: 54px; height: 54px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="rounded border d-flex align-items-center justify-content-center" style="width: 54px; height: 54px; background: var(--dn-ivory); color: var(--dn-terracotta);">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ mat.name }}</strong>
+                                    <div class="small text-muted">
+                                        {% if mat.product_code %}Code: {{ mat.product_code }}{% endif %}
+                                        {% if mat.dimensions %} • {{ mat.dimensions }}{% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-terracotta">{{ mat.get_category_display }}</span>
+                                    <div class="small text-muted mt-1">{{ mat.brand|default:"-" }}</div>
+                                </td>
+                                <td>
+                                    <strong>₹{{ mat.unit_price }}</strong>
+                                    <span class="small text-muted">/ {{ mat.unit }}</span>
+                                </td>
+                                <td>
+                                    {% if mat.is_active %}
+                                        <span class="badge badge-specialist">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Hidden</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="POST" action="{% url 'admin_update_material_image' mat.id %}" enctype="multipart/form-data" class="d-flex align-items-center gap-2">
+                                        {% csrf_token %}
+                                        <input type="file" name="image" accept="image/*" class="form-control form-control-sm" style="min-width: 150px; max-width: 190px;" required>
+                                        <button type="submit" class="btn btn-sm btn-outline-terracotta" data-loading-text="Saving...">Save</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <form method="POST" action="{% url 'admin_toggle_material' mat.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {% if mat.is_active %}Hide{% else %}Show{% endif %}
+                                            </button>
+                                        </form>
+                                        {% if mat.is_active %}
+                                            <a href="{% url 'tile_detail' mat.id %}" class="btn btn-sm btn-outline-terracotta" title="View Product">
+                                                <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    No materials found. Add a material above or import via Excel.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Supplier Offer -->
+    <section id="suppliers" class="mb-4">
+        <div class="dn-card p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <h4 class="fw-bold mb-0">Add Supplier Offer</h4>
+                <span class="small text-muted">Specialist studios appear ahead of marketplaces automatically</span>
+            </div>
+
+            <form method="POST" action="{% url 'admin_add_supplier_offer' %}">
+                {% csrf_token %}
+
+                {% if offer_form.non_field_errors %}
+                    <div class="alert alert-danger small mb-3">
+                        {{ offer_form.non_field_errors.0 }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold">Material *</label>
+                        {{ offer_form.material }}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold">Existing Supplier</label>
+                        {{ offer_form.supplier }}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold">Or Create New Supplier</label>
+                        {{ offer_form.new_supplier_name }}
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label small fw-bold">Store Type (if new)</label>
+                        {{ offer_form.new_supplier_store_type }}
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold">Offer Price (₹) *</label>
+                        {{ offer_form.price }}
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold">Unit</label>
+                        {{ offer_form.unit }}
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold">MOQ</label>
+                        {{ offer_form.moq }}
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small fw-bold">Availability</label>
+                        {{ offer_form.availability }}
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold">Delivery Charge (₹)</label>
+                        {{ offer_form.delivery_charge }}
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <label class="form-label small fw-bold">Serviceable Pincodes</label>
+                        {{ offer_form.serviceable_pincodes }}
+                    </div>
+                    <div class="col-12 col-md-2 d-flex align-items-end pb-2">
+                        <div class="form-check">
+                            {{ offer_form.gst_included }}
+                            <label class="form-check-label small fw-bold ms-1">GST Incl.</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-terracotta w-100" data-loading-text="Saving...">Save Offer</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- All Client Projects -->
+    <section id="projects" class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="fw-bold mb-0">All Interior Projects</h4>
+            <span class="small text-muted">{{ projects.count }} total projects</span>
+        </div>
+
+        {% if projects %}
+            <div class="row g-3 g-md-4">
+                {% for project in projects %}
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="dn-card p-3 p-md-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <span class="badge badge-terracotta">{{ project.style|default:"Custom Style" }}</span>
+                                <span class="badge bg-secondary">{{ project.get_status_display }}</span>
+                            </div>
+                            <h5 class="fw-bold mb-1">{{ project.name }}</h5>
+                            <p class="small text-muted mb-3 flex-grow-1">
+                                Client: <strong>{{ project.client.user.username }}</strong> •
+                                {{ project.description|default:"No description provided."|truncatewords:14 }}
+                            </p>
+                            <div class="p-2 rounded mb-3 small" style="background-color: var(--dn-ivory);">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Budget:</span>
+                                    <strong>₹{{ project.budget|floatformat:0 }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <span class="text-muted">Rooms:</span>
+                                    <strong>{{ project.rooms.count }} rooms</strong>
+                                </div>
+                            </div>
+                            <a href="{% url 'room_details' project.id %}" class="btn btn-outline-terracotta btn-sm w-100 mt-auto">
+                                Inspect Project &amp; Rooms <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="dn-card p-4 text-center text-muted">
+                No interior projects created yet.
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Registered Clients & Designers -->
+    <section id="users">
+        <h4 class="fw-bold mb-3">Registered Clients &amp; Designers</h4>
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <div class="dn-card p-3 p-md-4 h-100">
+                    <h5 class="fw-bold mb-3">Clients ({{ clients.count }})</h5>
+                    <div class="table-responsive">
+                        <table class="table table-dn mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>City</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in clients %}
+                                    <tr>
+                                        <td><strong>{{ c.user.username }}</strong></td>
+                                        <td class="text-muted">{{ c.user.email|default:"-" }}</td>
+                                        <td>{{ c.city|default:"-" }}</td>
+                                        <td>
+                                            {% if not c.user.is_staff and not c.user.is_superuser %}
+                                                <form method="POST" action="{% url 'admin_delete_user' c.user.id %}" onsubmit="return confirm('Delete client {{ c.user.username|escapejs }} and all their projects?');" data-no-loading="true">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">
+                                                        <i class="bi bi-trash"></i> Delete
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Protected</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="4" class="text-muted">No clients yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="dn-card p-3 p-md-4 h-100">
+                    <h5 class="fw-bold mb-3">Designers ({{ designers.count }})</h5>
+                    <div class="table-responsive">
+                        <table class="table table-dn mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Experience</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in designers %}
+                                    <tr>
+                                        <td><strong>{{ d.user.username }}</strong></td>
+                                        <td>{{ d.experience_years }} yrs</td>
+                                        <td>
+                                            {% if d.is_verified %}
+                                                <span class="badge badge-specialist">Verified</span>
+                                            {% else %}
+                                                <span class="badge badge-terracotta">Pending</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if not d.user.is_staff and not d.user.is_superuser %}
+                                                <form method="POST" action="{% url 'admin_delete_user' d.user.id %}" onsubmit="return confirm('Delete designer {{ d.user.username|escapejs }}?');" data-no-loading="true">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">
+                                                        <i class="bi bi-trash"></i> Delete
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Protected</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="4" class="text-muted">No designers yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

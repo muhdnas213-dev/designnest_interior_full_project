@@ -1,0 +1,39 @@
+# Environment & Secrets (NEVER commit real API keys or DB passwords)
+.env
+.env.local
+.env.*.local
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+venv/
+.venv/
+env/
+
+# Django Database & Static Build Output
+*.sqlite3
+*.sqlite3-journal
+staticfiles/
+*.log
+
+# User-Uploaded Runtime Media (keep curated studio swatches in media/materials/ tracked if desired)
+media/rooms/
+media/designs/
+media/project_files/
+media/project_messages/
+
+# Temporary OS, IDE & Editor Files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Optional: Uncomment below if you do NOT want bulk Excel/ZIP/PPTX assets in Git
+# *.xlsx
+# *.zip
+# *.pptx

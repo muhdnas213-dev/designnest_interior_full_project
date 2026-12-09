@@ -1,0 +1,140 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}Add Room | {{ project.name }} | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+            <div class="dn-card p-3 p-sm-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+                    <div>
+                        <span class="badge badge-terracotta mb-1">{{ project.name }}</span>
+                        <h3 class="fw-bold mb-0">Add Room to Project</h3>
+                    </div>
+                    <a href="{% url 'room_details' project.id %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Back
+                    </a>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <form method="POST" enctype="multipart/form-data" id="add-room-form">
+                    {% csrf_token %}
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-7">
+                            <label for="{{ form.name.id_for_label }}" class="form-label small fw-bold">Room Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label for="{{ form.room_type.id_for_label }}" class="form-label small fw-bold">Room Type *</label>
+                            {{ form.room_type }}
+                            {% if form.room_type.errors %}
+                                <div class="text-danger small mt-1">{{ form.room_type.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="p-3 mb-3 rounded" style="background-color: var(--dn-ivory); border: 1px solid var(--dn-border);">
+                        <div class="small fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.04em;">
+                            Room Dimensions
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-4">
+                                <label for="{{ form.length.id_for_label }}" class="form-label small mb-1">Length (ft)</label>
+                                {{ form.length }}
+                                {% if form.length.errors %}
+                                    <div class="text-danger small mt-1">{{ form.length.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label for="{{ form.width.id_for_label }}" class="form-label small mb-1">Width (ft)</label>
+                                {{ form.width }}
+                                {% if form.width.errors %}
+                                    <div class="text-danger small mt-1">{{ form.width.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label for="{{ form.height.id_for_label }}" class="form-label small mb-1">Height (ft)</label>
+                                {{ form.height }}
+                                {% if form.height.errors %}
+                                    <div class="text-danger small mt-1">{{ form.height.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.requirements.id_for_label }}" class="form-label small fw-bold">Room Requirements &amp; Aspirations</label>
+                        {{ form.requirements }}
+                        <small class="text-muted d-block mt-1">Specify color preferences, storage needs, or architectural focal points.</small>
+                        {% if form.requirements.errors %}
+                            <div class="text-danger small mt-1">{{ form.requirements.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Optional Initial Room Photo Upload -->
+                    <div class="p-3 mb-4 rounded border" style="background-color: #fff;">
+                        <label class="form-label small fw-bold mb-1">
+                            <i class="bi bi-camera me-1 text-muted"></i> Room Photo (Optional)
+                        </label>
+                        <p class="small text-muted mb-2">Upload a photo or capture one now so you can run the AI Estimator immediately on the next step.</p>
+                        <input type="file" name="image" id="roomPhotoInput" accept="image/*" class="form-control">
+                        <div id="roomPhotoPreviewWrap" class="mt-2 d-none">
+                            <img id="roomPhotoPreview" src="" alt="Selected room preview" class="img-fluid rounded border" style="max-height: 200px; object-fit: cover;">
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small id="roomPhotoMeta" class="text-muted"></small>
+                                <button type="button" id="clearRoomPhoto" class="btn btn-sm btn-outline-secondary py-0">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-terracotta w-100 py-2 shadow-sm" data-loading-text="Saving room...">
+                        <i class="bi bi-plus-circle me-2"></i> Add Room &amp; Proceed
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById('roomPhotoInput');
+    const wrap = document.getElementById('roomPhotoPreviewWrap');
+    const img = document.getElementById('roomPhotoPreview');
+    const meta = document.getElementById('roomPhotoMeta');
+    const clearBtn = document.getElementById('clearRoomPhoto');
+    if (!input || !wrap) return;
+
+    input.addEventListener('change', function () {
+        const file = input.files && input.files[0];
+        if (!file || !file.type.startsWith('image/')) {
+            wrap.classList.add('d-none');
+            return;
+        }
+        img.src = URL.createObjectURL(file);
+        meta.textContent = file.name + ' (' + (file.size / 1048576).toFixed(2) + ' MB)';
+        wrap.classList.remove('d-none');
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            input.value = '';
+            img.removeAttribute('src');
+            wrap.classList.add('d-none');
+        });
+    }
+})();
+</script>
+{% endblock %}

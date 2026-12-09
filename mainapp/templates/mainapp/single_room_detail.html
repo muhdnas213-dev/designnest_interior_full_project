@@ -1,0 +1,450 @@
+{% extends 'mainapp/base.html' %}
+{% load static %}
+
+{% block title %}{{ room.name }} - AI Style & Cost Analysis | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb & Nav -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{% url 'client_dashboard' %}" class="text-decoration-none text-muted">Projects</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'room_details' project.id %}" class="text-decoration-none text-muted">{{ project.name }}</a></li>
+                <li class="breadcrumb-item active fw-bold" aria-current="page">{{ room.name }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex flex-wrap gap-2">
+            {% if can_communicate %}
+                <a href="{% url 'project_communication' project.id %}" class="btn btn-sm btn-terracotta">
+                    <i class="bi bi-chat-dots-fill me-1"></i> Open Chat &amp; Contact
+                </a>
+            {% endif %}
+            <a href="{% url 'room_details' project.id %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Rooms
+            </a>
+        </div>
+    </div>
+
+    <!-- Room Summary Banner -->
+    <div class="dn-card p-3 p-md-4 mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge badge-terracotta">{{ room.get_room_type_display }}</span>
+                    <span class="badge bg-light text-dark border"><i class="bi bi-arrows-angle-expand me-1"></i> {{ room.length }}×{{ room.width }} ft (Floor Area: {{ room.carpet_area|floatformat:0 }} sq.ft)</span>
+                    <span class="badge bg-light text-dark border">Wall Area: ~{{ room.wall_area|floatformat:0 }} sq.ft</span>
+                    {% if room_budget > 0 %}
+                        <span class="badge badge-specialist">Target Budget: ₹{{ room_budget|floatformat:0 }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="fw-bold mb-1">{{ room.name }}</h2>
+                <p class="text-muted small mb-0">{{ room.requirements|default:"No specific room notes entered." }}</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <span class="small text-muted d-block">Committed Room Materials:</span>
+                <h4 class="fw-bold mb-0 text-dark">₹{{ total_materials_cost|floatformat:0 }}</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photos & In-App AI Controls (Balanced Row) -->
+    <div class="row g-4 mb-4 align-items-stretch">
+        <!-- Left: Photo Upload & Gallery -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <div class="dn-card p-3 p-md-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-camera me-2 text-muted"></i> Upload Room Photo</h5>
+                <form method="POST" action="{% url 'upload_room_photo' room.id %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Select Room Photograph *</label>
+                        {{ image_form.image }}
+                        <small class="text-muted d-block mt-1">Upload a photo of the current space.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Caption (Optional)</label>
+                        {{ image_form.caption }}
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-terracotta w-100 py-2" data-loading-text="Uploading photo...">
+                        <i class="bi bi-cloud-arrow-up me-1"></i> Upload Photograph
+                    </button>
+                </form>
+            </div>
+
+            <!-- Photos -->
+            <div class="dn-card p-3 p-md-4 flex-grow-1">
+                <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-images me-2 text-muted"></i> Room Photos</span>
+                    <span class="badge bg-secondary">{{ images.count }}</span>
+                </h5>
+
+                {% if images %}
+                    <div class="row g-2">
+                        {% for img in images %}
+                            <div class="col-12 col-sm-6">
+                                <div class="position-relative border rounded overflow-hidden" style="height: 135px; background-color: #f0ebe4;">
+                                    <img src="{{ img.image.url }}" alt="{{ img.caption }}" class="w-100 h-100 object-fit-cover">
+                                    {% if forloop.first %}
+                                        <span class="position-absolute top-0 start-0 m-1 badge bg-dark opacity-75 small">Latest</span>
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted mt-1 text-truncate">{{ img.caption|default:"Room view" }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-image" style="font-size: 2.5rem; color: #d0c5b7;"></i>
+                        <p class="small mt-2 mb-0">Upload a room photo to generate how the room will look when built!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right: In-App Direct Gemini AI Execution -->
+        <div class="col-lg-7">
+            <div class="dn-card p-3 p-md-4 h-100 d-flex flex-column border-2" style="border-color: #ecdcd2;">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge badge-terracotta mb-1">Direct In-App AI Estimator</span>
+                        <h4 class="fw-bold mb-0">Run AI Room Analysis &amp; Budget Planner</h4>
+                    </div>
+                    <i class="bi bi-cpu fs-3" style="color: var(--dn-terracotta);"></i>
+                </div>
+
+                <p class="small text-muted mb-3">
+                    Generates a complete Bill of Materials, style direction, and finished room walkthrough
+                    {% if room_budget > 0 %}
+                        calibrated to your <strong>₹{{ room_budget|floatformat:0 }}</strong> room budget
+                        {% if total_rooms > 1 %}(split across {{ total_rooms }} rooms from ₹{{ project.budget|floatformat:0 }} project total){% endif %}.
+                    {% else %}
+                        at current Indian interior rates.
+                    {% endif %}
+                </p>
+
+                <!-- Quick Instruction Chips -->
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillAnalysisPrompt('Full turnkey renovation using my full budget with wardrobe, bed/seating joinery, false ceiling, lighting, and flooring.')">
+                        Full Turnkey Scope
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillAnalysisPrompt('Keep existing flooring as-is and focus budget on custom cabinetry, accent wall panelling, lighting, and soft furnishings.')">
+                        Preserve Existing Floor
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillAnalysisPrompt('Prioritize warm lighting, low-VOC matte wall finishes, and custom storage cabinetry within budget.')">
+                        Warm Storage &amp; Lighting
+                    </button>
+                </div>
+
+                <!-- Prompt Form -->
+                <form method="POST" action="{% url 'analyze_room' room.id %}" class="flex-grow-1 d-flex flex-column">
+                    {% csrf_token %}
+                    <div class="mb-3 flex-grow-1">
+                        <label class="form-label small fw-bold">Instructions for AI Analysis:</label>
+                        {{ analysis_form.user_prompt }}
+                    </div>
+
+                    {% if images %}
+                        <button type="submit" class="btn btn-terracotta py-2 px-4 shadow-sm w-100 mt-auto" data-loading-text="Analyzing room & calculating BOM...">
+                            <i class="bi bi-magic me-2"></i> Run AI Room Estimator &amp; Save Breakdown
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-secondary py-2 px-4 w-100 mt-auto" disabled>
+                            <i class="bi bi-lock me-2"></i> Upload a room photo first to analyze
+                        </button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULL-WIDTH AI OUTPUT RESULTS (Eliminates cramped right column & blank left void) -->
+    {% if latest_analysis %}
+        <div class="dn-card p-3 p-md-4 mb-4" style="background: #ffffff; border-left: 4px solid var(--dn-terracotta);">
+            {% if is_under_scoped_legacy %}
+                <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 small mb-3">
+                    <span>
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        This saved estimate (<strong>{{ latest_analysis.created_at|date:"M d, H:i" }}</strong>) only allocated
+                        <strong>₹{{ latest_analysis.estimated_total_cost|floatformat:0 }}</strong> ({{ budget_utilization_pct }}%) of your
+                        <strong>₹{{ room_budget|floatformat:0 }}</strong> room budget. Click <strong>Run AI Room Estimator</strong> above to generate the updated full-budget breakdown.
+                    </span>
+                </div>
+            {% endif %}
+
+            <!-- Header & Budget Alignment -->
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3 pb-3 border-bottom">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge bg-dark">Identified Style</span>
+                        {% if latest_analysis_source %}
+                            <span class="badge {% if is_fallback_analysis %}bg-secondary{% else %}badge-specialist{% endif %}">
+                                {{ latest_analysis_source }}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <h3 class="fw-bold mb-1" style="color: var(--dn-terracotta);">{{ latest_analysis.identified_style|title }}</h3>
+                    <small class="text-muted">Saved on {{ latest_analysis.created_at|date:"M d, Y - H:i" }}</small>
+                </div>
+
+                <div class="text-md-end" style="min-width: 240px;">
+                    <span class="small text-muted d-block">Estimated Total Cost</span>
+                    <div class="d-flex align-items-center justify-content-md-end gap-2 mt-1">
+                        <span class="badge badge-specialist fs-5 px-3 py-2">₹{{ latest_analysis.estimated_total_cost|floatformat:0 }}</span>
+                    </div>
+                    {% if room_budget > 0 %}
+                        <div class="mt-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Budget Utilization</span>
+                                <strong class="{% if latest_analysis.estimated_total_cost <= room_budget %}text-success{% else %}text-danger{% endif %}">
+                                    {{ budget_utilization_pct }}% of ₹{{ room_budget|floatformat:0 }}
+                                </strong>
+                            </div>
+                            <div class="progress" style="height: 7px; background-color: #ebe4d9;">
+                                <div class="progress-bar {% if latest_analysis.estimated_total_cost <= room_budget %}bg-success{% else %}bg-danger{% endif %}"
+                                     role="progressbar"
+                                     style="width: {{ budget_bar_pct }}%;"
+                                     aria-valuenow="{{ budget_bar_pct }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if is_fallback_analysis and latest_analysis_warning %}
+                <div class="small text-muted mb-3 p-2 rounded" style="background-color: var(--dn-ivory); border: 1px solid var(--dn-border-light);">
+                    <i class="bi bi-cpu me-1"></i> <strong>Offline Budget Mode:</strong> {{ latest_analysis_warning }}
+                    Configure a valid <code>GEMINI_API_KEY</code> in <code>.env</code> for live visual analysis of your photo.
+                </div>
+            {% endif %}
+
+            <!-- 2-Column Insights Grid inside Full-Width Card -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    {% if latest_analysis.design_summary %}
+                        <div class="mb-3">
+                            <h6 class="fw-bold mb-1">Design Brief &amp; Architectural Notes</h6>
+                            <p class="small text-muted mb-0" style="line-height: 1.65;">{{ latest_analysis.design_summary }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if latest_analysis.color_palette %}
+                        <div class="mb-3">
+                            <h6 class="fw-bold mb-2">Recommended Color Palette</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for tone in latest_analysis.color_palette %}
+                                    <span class="badge bg-light text-dark border py-2 px-3">{{ tone }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if latest_analysis.room_needs %}
+                        <div>
+                            <h6 class="fw-bold mb-2">Prioritized Upgrades</h6>
+                            <ul class="small text-muted mb-0 ps-3">
+                                {% for need in latest_analysis.room_needs %}
+                                    <li class="mb-1">{{ need }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-6 d-flex flex-column gap-3">
+                    {% if latest_analysis.built_room_visual_walkthrough %}
+                        <div class="p-3 rounded" style="background: linear-gradient(135deg, #fffaf5 0%, #fdf5ee 100%); border: 1px solid #ebd8cb;">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="badge bg-warning text-dark"><i class="bi bi-eye-fill me-1"></i> Finished Room Visualization</span>
+                                <strong class="small text-dark">How the room looks once built:</strong>
+                            </div>
+                            <p class="small text-dark mb-0" style="line-height: 1.7; font-size: 0.92rem;">
+                                {{ latest_analysis.built_room_visual_walkthrough }}
+                            </p>
+                        </div>
+                    {% endif %}
+
+                    {% if latest_analysis.photorealistic_render_prompt %}
+                        <div class="p-3 rounded bg-dark text-light">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <span class="badge bg-secondary"><i class="bi bi-camera me-1"></i> 3D / AI Render Prompt</span>
+                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size: 0.78rem;" onclick="dnCopyText('{{ latest_analysis.photorealistic_render_prompt|escapejs }}', this, this, 'Copy Render Prompt')">
+                                    Copy Render Prompt
+                                </button>
+                            </div>
+                            <p class="small font-monospace mb-0" style="color: #e2e8f0; font-size: 0.84rem; line-height: 1.5;">
+                                {{ latest_analysis.photorealistic_render_prompt }}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Full-Width Materials & Cost Breakdown Table -->
+            {% if latest_analysis.materials_cost_breakdown %}
+                <div class="pt-3 border-top">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold mb-0">Required Materials &amp; Cost Breakdown (BOM)</h5>
+                        <a href="{% url 'tile_gallery' %}" class="btn btn-sm btn-outline-terracotta">
+                            <i class="bi bi-search me-1"></i> Match in Catalogue
+                        </a>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-dn mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Material Specification</th>
+                                    <th class="text-nowrap">Est. Qty</th>
+                                    <th class="text-nowrap">Est. Unit Cost</th>
+                                    <th class="text-nowrap">Est. Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for mat in latest_analysis.materials_cost_breakdown %}
+                                    <tr>
+                                        <td><span class="badge badge-terracotta text-nowrap">{{ mat.category }}</span></td>
+                                        <td><strong>{{ mat.material_name }}</strong></td>
+                                        <td class="text-muted text-nowrap">{{ mat.quantity }}</td>
+                                        <td class="text-nowrap">₹{{ mat.unit_cost|floatformat:0 }}</td>
+                                        <td class="text-nowrap"><strong class="text-dark">₹{{ mat.estimated_cost|floatformat:0 }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <th colspan="4" class="text-end">Total Projected Cost:</th>
+                                    <th class="text-nowrap"><span class="badge badge-specialist fs-6">₹{{ latest_analysis.estimated_total_cost|floatformat:0 }}</span></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Ready-to-Use External Gemini Prompt (Collapsible / Clean Secondary Card) -->
+    <div class="dn-card p-3 p-md-4 mb-4 shadow-sm" style="background: #ffffff; border: 1px solid var(--dn-border);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
+            <div>
+                <span class="badge badge-terracotta mb-1"><i class="bi bi-stars me-1"></i> External Gemini Visual Prompt</span>
+                <h5 class="fw-bold mb-0">Copy Prompt for google.gemini.com</h5>
+            </div>
+            <div class="d-flex flex-wrap gap-2 dn-mobile-stack">
+                <button type="button" class="btn btn-terracotta btn-sm px-3" onclick="copyMasterPrompt()">
+                    <i class="bi bi-clipboard-check me-1"></i> <span id="masterCopyBtnText">Copy Prompt to Clipboard</span>
+                </button>
+                <a href="https://gemini.google.com" target="_blank" rel="noopener" class="btn btn-charcoal btn-sm px-3">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Open Google Gemini
+                </a>
+            </div>
+        </div>
+
+        <p class="small text-muted mb-3">
+            Want to upload your photo directly in Google Gemini? Copy this prompt and paste it alongside your room photo.
+        </p>
+
+        <div class="position-relative p-3 rounded" style="background-color: #242220; color: #f3ede2; max-height: 210px; overflow-y: auto;">
+            <pre class="mb-0 text-wrap font-monospace" id="masterPromptContent" style="color: #f3ede2; font-size: 0.85rem; line-height: 1.55;">I have uploaded a photograph of my {{ room.name }} (Room Type: {{ room.get_room_type_display }}, Dimensions: {{ room.length }}x{{ room.width }} ft, Floor Area: {{ room.carpet_area }} sq.ft, Project: {{ project.name }} - Style: {{ project.style }}{% if room_budget > 0 %}, TARGET ROOM BUDGET: ₹{{ room_budget|floatformat:0 }} INR{% endif %}).
+
+{% if room_budget > 0 %}BUDGET CALIBRATION RULE (MAXIMUM ₹{{ room_budget|floatformat:0 }}):
+- The TOTAL of all rows in your Bill of Materials should utilize ~80%-95% of ₹{{ room_budget|floatformat:0 }} without exceeding ₹{{ room_budget|floatformat:0 }}.
+- If budget is >= ₹1,50,000, design a complete turnkey transformation (wardrobe/cabinetry, feature panelling, false ceiling, flooring, lighting, paint, drapery).
+- If budget is tight, keep sound existing flooring/ceiling and focus ONLY on paint, accent walls, lighting, and soft furnishings inside ₹{{ room_budget|floatformat:0 }}.
+
+{% endif %}Act as a practical interior architect and Indian quantity surveyor. Analyze this uploaded room image and provide:
+1. IDENTIFIED DESIGN STYLE & 4-5 COLOR PALETTE SWATCHES WITH HEX CODES
+2. HOW THE ROOM LOOKS ONCE BUILT (Visual Walkthrough matching BOM items only)
+3. PRIORITIZED ROOM NEEDS
+4. REQUIRED MATERIALS & BILL OF MATERIALS (BOM) TABLE (Category | Material | Qty | Rate INR | Total INR)
+5. PHOTOREALISTIC 3D IMAGE GENERATION PROMPT</pre>
+        </div>
+    </div>
+
+    <!-- Selected Materials for this Room -->
+    <div class="dn-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <div>
+                <span class="badge badge-terracotta mb-1">Room Specifications</span>
+                <h4 class="fw-bold mb-0">Committed Room Materials &amp; Quotation Items</h4>
+            </div>
+            <a href="{% url 'tile_gallery' %}" class="btn btn-outline-terracotta btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> Add Materials from Catalogue
+            </a>
+        </div>
+
+        {% if selections %}
+            <div class="table-responsive">
+                <table class="table table-dn mb-0">
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Supplier / Source</th>
+                            <th>Quantity</th>
+                            <th>Wastage %</th>
+                            <th>Unit Rate</th>
+                            <th>Estimated Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sel in selections %}
+                            <tr>
+                                <td>
+                                    <strong>{{ sel.material.name }}</strong>
+                                    <small class="text-muted d-block">{{ sel.material.get_category_display }}</small>
+                                </td>
+                                <td>
+                                    {% if sel.supplier_offer %}
+                                        <span class="badge {% if sel.supplier_offer.supplier.store_type == 'specialist' %}badge-specialist{% else %}badge-marketplace{% endif %}">
+                                            {{ sel.supplier_offer.supplier.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-light text-muted border">Direct Benchmark</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ sel.quantity }} {{ sel.material.unit }}</td>
+                                <td><span class="badge bg-light text-dark border">+{{ sel.wastage_percent }}%</span></td>
+                                <td>₹{{ sel.unit_price_snapshot|floatformat:0 }}</td>
+                                <td><strong>₹{{ sel.estimated_cost|floatformat:0 }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <th colspan="5" class="text-end">Committed Total:</th>
+                            <th><strong>₹{{ total_materials_cost|floatformat:0 }}</strong></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-box-seam" style="font-size: 2.5rem; color: #d0c5b7;"></i>
+                <p class="small mt-2 mb-3">No specific materials added from the catalogue yet.</p>
+                <a href="{% url 'tile_gallery' %}" class="btn btn-sm btn-outline-terracotta">
+                    Browse Tiles &amp; Select Finishes
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function copyMasterPrompt() {
+    const promptText = document.getElementById('masterPromptContent').innerText;
+    const btnLabel = document.getElementById('masterCopyBtnText');
+    window.dnCopyText(promptText, btnLabel, btnLabel, 'Copy Prompt to Clipboard');
+}
+
+function fillAnalysisPrompt(text) {
+    const field = document.getElementById('id_user_prompt');
+    if (field) {
+        field.value = text;
+        field.focus();
+    }
+}
+</script>
+{% endblock %}

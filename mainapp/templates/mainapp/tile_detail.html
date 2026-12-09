@@ -1,0 +1,184 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}{{ material.name }} | DesignNest Materials{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{% url 'tile_gallery' %}" class="text-decoration-none text-muted">Catalogue</a></li>
+                <li class="breadcrumb-item active fw-bold">{{ material.name }}</li>
+            </ol>
+        </nav>
+        <a href="{% url 'tile_gallery' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Catalogue
+        </a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Left: Photo & Specs -->
+        <div class="col-12 col-lg-5">
+            <div class="dn-card overflow-hidden h-100">
+                <div class="material-img-wrapper" style="height: 280px;">
+                    {% if material.image %}
+                        <img src="{{ material.image.url }}" alt="{{ material.name }}">
+                    {% else %}
+                        <i class="bi bi-grid-3x3 text-muted" style="font-size: 3rem;"></i>
+                    {% endif %}
+                </div>
+                <div class="p-3 p-md-4">
+                    <span class="badge badge-terracotta mb-2">{{ material.get_category_display }}</span>
+                    <h3 class="fw-bold mb-1">{{ material.name }}</h3>
+                    <p class="small text-muted mb-3">{{ material.description|default:"Architectural-grade interior finish curated for residential and commercial spaces." }}</p>
+
+                    <div class="row g-2 small p-3 rounded" style="background-color: var(--dn-ivory);">
+                        <div class="col-6">
+                            <span class="text-muted d-block">Brand</span>
+                            <strong>{{ material.brand|default:"Standard" }}</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block">Benchmark Rate</span>
+                            <strong style="color: var(--dn-terracotta);">₹{{ material.unit_price|floatformat:2 }} / {{ material.unit }}</strong>
+                        </div>
+                        <div class="col-6 mt-2">
+                            <span class="text-muted d-block">Dimensions</span>
+                            <strong>{{ material.dimensions|default:"Standard" }}</strong>
+                        </div>
+                        <div class="col-6 mt-2">
+                            <span class="text-muted d-block">Finish / Code</span>
+                            <strong>{{ material.finish|default:"-" }}{% if material.product_code %} ({{ material.product_code }}){% endif %}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Supplier Comparison & Add to Room -->
+        <div class="col-12 col-lg-7">
+            <div class="dn-card p-3 p-md-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                    <div>
+                        <span class="badge badge-specialist mb-1">Specialist-First Pricing</span>
+                        <h4 class="fw-bold mb-0">Supplier Offers &amp; Rates</h4>
+                    </div>
+                    <span class="badge bg-light text-dark border">{{ offers.count }} Offer(s)</span>
+                </div>
+
+                {% if offers %}
+                    <div class="table-responsive">
+                        <table class="table table-dn mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Supplier</th>
+                                    <th>Price</th>
+                                    <th>MOQ</th>
+                                    <th>Delivery</th>
+                                    <th>Availability</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for offer in offers %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ offer.supplier.name }}</strong>
+                                            <span class="d-block badge mt-1 {% if offer.supplier.store_type == 'specialist' %}badge-specialist{% else %}badge-marketplace{% endif %}">
+                                                {{ offer.supplier.get_store_type_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong style="color: var(--dn-terracotta);">₹{{ offer.price|floatformat:2 }}</strong>
+                                            <small class="text-muted d-block">per {{ offer.unit }}{% if offer.gst_included %} (incl. GST){% endif %}</small>
+                                        </td>
+                                        <td>{{ offer.moq }}</td>
+                                        <td>₹{{ offer.delivery_charge|floatformat:0 }}</td>
+                                        <td>
+                                            <span class="small">{{ offer.availability }}</span>
+                                            {% if offer.product_url %}
+                                                <a href="{{ offer.product_url }}" target="_blank" rel="noopener" class="d-block small text-decoration-none">Store Link</a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">No individual supplier quotes logged yet — the platform benchmark rate (₹{{ material.unit_price|floatformat:2 }}/{{ material.unit }}) will be used.</p>
+                {% endif %}
+            </div>
+
+            <!-- Add Material to Client Room -->
+            <div class="dn-card p-3 p-md-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-muted"></i> Add This Material to Your Room</h5>
+                {% if user.is_authenticated and user_rooms %}
+                    <form method="POST" id="addToRoomForm" action="{% url 'add_material_to_room' user_rooms.0.id material.id %}">
+                        {% csrf_token %}
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label small fw-bold">Select Target Room *</label>
+                                <select id="targetRoomSelect" class="form-select">
+                                    {% for r in user_rooms %}
+                                        <option value="{% url 'add_material_to_room' r.id material.id %}">{{ r.project.name }} — {{ r.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% if offers %}
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small fw-bold">Supplier Quote (Optional)</label>
+                                    <select name="offer_id" class="form-select">
+                                        <option value="">Use Benchmark Rate (₹{{ material.unit_price|floatformat:0 }})</option>
+                                        {% for offer in offers %}
+                                            <option value="{{ offer.id }}">{{ offer.supplier.name }} — ₹{{ offer.price|floatformat:0 }}/{{ offer.unit }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small fw-bold">Quantity ({{ material.unit }}) *</label>
+                                {{ selection_form.quantity }}
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small fw-bold">Wastage %</label>
+                                {{ selection_form.wastage_percent }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Notes</label>
+                            {{ selection_form.notes }}
+                        </div>
+
+                        <button type="submit" class="btn btn-terracotta w-100 py-2" data-loading-text="Adding material...">
+                            <i class="bi bi-check2-circle me-1"></i> Add Material to Room BOM
+                        </button>
+                    </form>
+                {% elif user.is_authenticated %}
+                    <p class="small text-muted mb-3">Create a project and add a room before assigning materials.</p>
+                    <a href="{% url 'client_dashboard' %}" class="btn btn-outline-terracotta btn-sm">Go to Projects &amp; Rooms</a>
+                {% else %}
+                    <p class="small text-muted mb-3">Sign in as a client to add this finish to your room cost breakdown.</p>
+                    <a href="{% url 'login' %}" class="btn btn-terracotta btn-sm">Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('addToRoomForm');
+    const select = document.getElementById('targetRoomSelect');
+    if (form && select) {
+        select.addEventListener('change', function () {
+            form.action = select.value;
+        });
+    }
+})();
+</script>
+{% endblock %}

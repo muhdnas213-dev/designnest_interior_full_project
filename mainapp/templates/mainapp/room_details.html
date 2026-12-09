@@ -1,0 +1,171 @@
+{% extends 'mainapp/base.html' %}
+
+{% block title %}{{ project.name }} - Rooms & Workflows | DesignNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Project Header -->
+    <div class="dn-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge badge-terracotta">{{ project.style }}</span>
+                    <span class="badge bg-secondary">{{ project.get_status_display }}</span>
+                    {% if project.delivery_pincode %}
+                        <span class="badge bg-light text-dark border">Pincode: {{ project.delivery_pincode }}</span>
+                    {% endif %}
+                    <span class="badge bg-light text-dark border">Budget: ₹{{ project.budget|floatformat:0 }}</span>
+                </div>
+                <h2 class="fw-bold mb-1">{{ project.name }}</h2>
+                <p class="text-muted small mb-0">{{ project.description|default:"No project description added." }}</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 dn-mobile-stack">
+                {% if user.designer_profile %}
+                    <a href="{% url 'designer_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Dashboard
+                    </a>
+                    {% if not approved_quotation %}
+                        <a href="{% url 'create_quotation' project.id %}" class="btn btn-sm btn-terracotta">
+                            <i class="bi bi-file-earmark-plus me-1"></i> Submit Quotation
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'client_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Dashboard
+                    </a>
+                {% endif %}
+                {% if can_edit %}
+                    <a href="{% url 'add_room' project.id %}" class="btn btn-sm btn-terracotta">
+                        <i class="bi bi-plus-lg me-1"></i> Add Another Room
+                    </a>
+                {% endif %}
+                {% if can_communicate %}
+                    <a href="{% url 'project_communication' project.id %}" class="btn btn-sm btn-charcoal">
+                        <i class="bi bi-chat-dots me-1"></i> Open Project Chat
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Rooms List -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold mb-2">Project Rooms</h4>
+        </div>
+
+        {% for room in rooms %}
+            <div class="col-md-6 col-lg-4">
+                <div class="dn-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge badge-terracotta">{{ room.get_room_type_display }}</span>
+                        <small class="text-muted"><i class="bi bi-arrows-fullscreen me-1"></i> {{ room.length }}×{{ room.width }} ft</small>
+                    </div>
+
+                    <h5 class="fw-bold mb-1">{{ room.name }}</h5>
+                    <p class="small text-muted mb-3 flex-grow-1">
+                        {{ room.requirements|truncatewords:15|default:"No specific requirements recorded." }}
+                    </p>
+
+                    <div class="p-2 mb-3" style="background-color: var(--dn-ivory); border-radius: 8px; font-size: 0.85rem;">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-images me-1"></i> Photos:</span>
+                            <strong>{{ room.images.count }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span class="text-muted"><i class="bi bi-cpu me-1"></i> AI Analyses:</span>
+                            <strong>{{ room.analyses.count }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span class="text-muted"><i class="bi bi-box-seam me-1"></i> Selected Materials:</span>
+                            <strong>{{ room.material_selections.count }}</strong>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'single_room_detail' room.id %}" class="btn btn-terracotta btn-sm w-100">
+                        Open Room &amp; AI Estimator <i class="bi bi-chevron-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="dn-card p-5 text-center">
+                    <i class="bi bi-door-closed text-muted" style="font-size: 3rem;"></i>
+                    <h5 class="fw-bold mt-3 mb-1">No Rooms Added Yet</h5>
+                    <p class="text-muted small mb-4">Add your first room (e.g., Living Room, Master Bedroom) to upload photos and get AI design &amp; cost estimations.</p>
+                    {% if can_edit %}
+                        <a href="{% url 'add_room' project.id %}" class="btn btn-terracotta">
+                            <i class="bi bi-plus-circle me-1"></i> Add Room Now
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Designer Quotations & Chat Unlock Section -->
+    {% if quotations %}
+        <div class="dn-card p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <h4 class="fw-bold mb-0">Submitted Designer Quotations</h4>
+                {% if can_communicate %}
+                    <a href="{% url 'project_communication' project.id %}" class="btn btn-sm btn-terracotta">
+                        <i class="bi bi-chat-dots me-1"></i> Open Unlocked Chatbox
+                    </a>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dn mb-0">
+                    <thead>
+                        <tr>
+                            <th>Quotation Title</th>
+                            <th>Designer</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for quote in quotations %}
+                            <tr>
+                                <td><strong>{{ quote.title }}</strong></td>
+                                <td>{{ quote.designer.user.get_full_name|default:quote.designer.user.username|default:"Designer" }}</td>
+                                <td><strong>₹{{ quote.total_amount|floatformat:0 }}</strong></td>
+                                <td><span class="badge {% if quote.status == 'approved' %}badge-specialist{% else %}badge-terracotta{% endif %}">{{ quote.get_status_display }}</span></td>
+                                <td>
+                                    {% if quote.status == 'approved' and can_communicate %}
+                                        <a href="{% url 'project_communication' project.id %}" class="btn btn-sm btn-terracotta">
+                                            <i class="bi bi-chat-dots me-1"></i> Chat Unlocked
+                                        </a>
+                                    {% elif quote.status == 'approved' %}
+                                        <span class="badge badge-specialist">Approved</span>
+                                    {% elif approved_quotation %}
+                                        <span class="small text-muted">Closed (Approved)</span>
+                                    {% elif can_edit %}
+                                        {% if quote.status == 'submitted' or quote.status == 'revised' %}
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <form method="post" action="{% url 'update_quotation_status' quote.id 'approve' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-success" data-loading-text="Approving...">Approve</button>
+                                                </form>
+                                                <form method="post" action="{% url 'update_quotation_status' quote.id 'reject' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-loading-text="Rejecting...">Reject</button>
+                                                </form>
+                                            </div>
+                                        {% else %}
+                                            <span class="small text-muted">{{ quote.get_status_display }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="small text-muted">{{ quote.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
